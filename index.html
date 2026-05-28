@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スマート・ダイエット・プランナー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- ナビゲーションバー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-rose-500 text-white p-2 rounded-xl">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-none">DietPlanner</h1>
+                    <span class="text-xs text-slate-500">スマートな減量計画と記録</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="header-today" class="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">--月--日</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 space-y-6 pb-24">
+
+        <!-- 1. 基本設定とシミュレーション -->
+        <section class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+                <i data-lucide="settings" class="text-rose-500 w-5 h-5"></i>
+                <h2 class="text-lg font-bold text-slate-800">1. 基本データと目標設定</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">身長 (cm)</label>
+                    <input type="number" id="input-height" value="160" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">現在の体重 (kg)</label>
+                    <input type="number" id="input-weight" value="65" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">目標体重 (kg)</label>
+                    <input type="number" id="input-target" value="58" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">目標期間 (日間)</label>
+                    <input type="number" id="input-days" value="60" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 transition">
+                </div>
+            </div>
+
+            <!-- 活動レベル -->
+            <div class="mb-6">
+                <span class="block text-xs font-semibold text-slate-500 mb-2">普段の活動レベル</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="border border-slate-200 rounded-xl p-3 flex items-start gap-2 cursor-pointer hover:bg-slate-50 transition active-scale">
+                        <input type="radio" name="activity-level" value="low" checked class="mt-1 accent-rose-500">
+                        <div>
+                            <span class="block text-sm font-semibold text-slate-800">低い (デスクワーク)</span>
+                            <span class="block text-xs text-slate-400">あまり運動しない、座り仕事中心</span>
+                        </div>
+                    </label>
+                    <label class="border border-slate-200 rounded-xl p-3 flex items-start gap-2 cursor-pointer hover:bg-slate-50 transition active-scale">
+                        <input type="radio" name="activity-level" value="medium" class="mt-1 accent-rose-500">
+                        <div>
+                            <span class="block text-sm font-semibold text-slate-800">普通 (立ち仕事・適度な運動)</span>
+                            <span class="block text-xs text-slate-400">立ち仕事や週2〜3日の軽い運動</span>
+                        </div>
+                    </label>
+                    <label class="border border-slate-200 rounded-xl p-3 flex items-start gap-2 cursor-pointer hover:bg-slate-50 transition active-scale">
+                        <input type="radio" name="activity-level" value="high" class="mt-1 accent-rose-500">
+                        <div>
+                            <span class="block text-sm font-semibold text-slate-800">高い (活発な運動)</span>
+                            <span class="block text-xs text-slate-400">毎日激しい運動をする、肉体労働</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <button onclick="calculatePlan()" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-rose-100 transition flex items-center justify-center gap-2">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+                <span>ダイエット計画を計算・更新する</span>
+            </button>
+        </section>
+
+        <!-- 2. 計算結果・ダッシュボード -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- カロリーサマリー -->
+            <div class="bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-2xl p-6 shadow-lg shadow-rose-100 flex flex-col justify-between">
+                <div>
+                    <span class="text-rose-100 text-xs font-semibold tracking-wider uppercase">1日の目標摂取カロリー</span>
+                    <div class="flex items-baseline gap-1 mt-1">
+                        <span id="target-calories" class="text-4xl font-extrabold">--</span>
+                        <span class="text-rose-100 text-sm">kcal / 日</span>
+                    </div>
+                </div>
+                <div class="mt-6 pt-4 border-t border-rose-400/30 text-xs text-rose-100 space-y-1">
+                    <div class="flex justify-between">
+                        <span>基礎代謝量 (BMR):</span>
+                        <span id="val-bmr">-- kcal</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>消費カロリー目安 (TDEE):</span>
+                        <span id="val-tdee">-- kcal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 体重目標 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-slate-400 text-xs font-semibold tracking-wider uppercase">目標減量ペース</span>
+                    <div class="flex items-baseline gap-1 mt-1">
+                        <span id="target-pace" class="text-3xl font-extrabold text-slate-800">--</span>
+                        <span class="text-slate-500 text-sm">kg 減量</span>
+                    </div>
+                    <span id="target-daily-diff" class="text-xs text-rose-500 font-medium block mt-1">1日あたり約 - kcalセーブが必要</span>
+                </div>
+                <div class="mt-4 bg-slate-50 p-3 rounded-xl text-xs text-slate-600 space-y-1">
+                    <div class="flex justify-between">
+                        <span>BMI目安 (現在):</span>
+                        <span id="val-current-bmi" class="font-semibold">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>BMI目安 (目標):</span>
+                        <span id="val-target-bmi" class="font-semibold text-emerald-600">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ペースアドバイス -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-slate-400 text-xs font-semibold tracking-wider uppercase">プラン健全性診断</span>
+                    <div class="mt-2 flex items-center gap-2">
+                        <span id="plan-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">プラン未計算</span>
+                    </div>
+                </div>
+                <p id="plan-advice" class="text-xs text-slate-500 leading-relaxed mt-4">
+                    基本データを入力して「計算する」ボタンを押すと、このダイエット計画が健康的かどうかの診断コメントがここに表示されます。
+                </p>
+            </div>
+        </div>
+
+        <!-- 3. 本日のログ (食事・水分・体重) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 食事 & 水分記録 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="utensils" class="text-rose-500 w-5 h-5"></i>
+                        <h2 class="text-lg font-bold text-slate-800">2. 本日の食事と水分</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">毎日こまめに記録しましょう</span>
+                </div>
+
+                <!-- 水分トラッカー -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-semibold text-slate-700 flex items-center gap-1">
+                            <i data-lucide="droplet" class="text-blue-500 w-4 h-4"></i>
+                            水分補給 (目標: 2,000 ml)
+                        </span>
+                        <span id="water-display" class="text-sm font-bold text-blue-600">0 / 2000 ml</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-3 mb-3 overflow-hidden">
+                        <div id="water-progress" class="bg-blue-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addWater(250)" class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold py-2 px-1 rounded-lg border border-blue-100 transition active-scale">
+                            ＋ コップ1杯 (250ml)
+                        </button>
+                        <button onclick="addWater(500)" class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold py-2 px-1 rounded-lg border border-blue-100 transition active-scale">
+                            ＋ ペットボトル (500ml)
+                        </button>
+                        <button onclick="resetWater()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold p-2 rounded-lg transition">
+                            リセット
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 食事簡易カウンター -->
+                <div class="pt-4 border-t border-slate-100">
+                    <span class="text-sm font-semibold text-slate-700 flex items-center gap-1 mb-3">
+                        <i data-lucide="plus-circle" class="text-emerald-500 w-4 h-4"></i>
+                        本日の食事カロリー追加
+                    </span>
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button onclick="addCalories(150, '間食・軽食')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs text-slate-500">軽食</span>
+                            <span class="text-xs font-bold text-slate-700">+150 kcal</span>
+                        </button>
+                        <button onclick="addCalories(400, '軽めの食事')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs text-slate-500">ヘルシー</span>
+                            <span class="text-xs font-bold text-slate-700">+400 kcal</span>
+                        </button>
+                        <button onclick="addCalories(650, '普通の食事')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs text-slate-500">標準的</span>
+                            <span class="text-xs font-bold text-slate-700">+650 kcal</span>
+                        </button>
+                        <button onclick="addCalories(900, 'ガッツリ食事')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs text-slate-500">多め</span>
+                            <span class="text-xs font-bold text-slate-700">+900 kcal</span>
+                        </button>
+                    </div>
+
+                    <!-- 手動入力 -->
+                    <div class="flex gap-2">
+                        <input type="text" id="custom-food-name" placeholder="食べたもの (例: サラダチキン)" class="flex-2 w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <input type="number" id="custom-food-cal" placeholder="kcal" class="w-24 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <button onclick="addCustomFood()" class="bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs px-4 rounded-lg transition shrink-0">追加</button>
+                    </div>
+                </div>
+
+                <!-- 本日の摂取内訳リスト -->
+                <div class="bg-slate-50 rounded-xl p-4">
+                    <span class="text-xs font-bold text-slate-500 block mb-2">本日の食事ログ</span>
+                    <ul id="food-log-list" class="space-y-1.5 text-xs text-slate-600 max-h-36 overflow-y-auto">
+                        <li class="text-slate-400 text-center py-2">食事データがありません</li>
+                    </ul>
+                    <div class="border-t border-slate-200 mt-2 pt-2 flex justify-between items-center text-xs font-bold text-slate-700">
+                        <span>合計摂取カロリー:</span>
+                        <span id="total-consumed-calories">0 kcal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 体重記録 & 運動ログ -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="trending-down" class="text-rose-500 w-5 h-5"></i>
+                        <h2 class="text-lg font-bold text-slate-800">3. 体重の記録 & 運動</h2>
+                    </div>
+                </div>
+
+                <!-- 今日の体重入力 -->
+                <div>
+                    <span class="text-sm font-semibold text-slate-700 block mb-2">今日の体重を計測して記録する</span>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <input type="number" step="0.1" id="input-today-weight" placeholder="0.0" class="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 transition">
+                            <span class="absolute right-3 top-2.5 text-sm text-slate-400 font-semibold">kg</span>
+                        </div>
+                        <button onclick="logWeight()" class="bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold px-5 rounded-lg transition shadow-sm shadow-rose-100">
+                            記録
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 簡易運動記録 -->
+                <div class="pt-4 border-t border-slate-100">
+                    <span class="text-sm font-semibold text-slate-700 block mb-3 flex items-center gap-1">
+                        <i data-lucide="dumbbell" class="text-indigo-500 w-4 h-4"></i>
+                        運動消費カロリーの追加
+                    </span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="addExercise(100, 'ウォーキング (30分)')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs font-bold text-slate-700">ウォーキング</span>
+                            <span class="text-xs text-indigo-600 font-semibold">-100 kcal</span>
+                        </button>
+                        <button onclick="addExercise(200, 'ジョギング (20分)')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs font-bold text-slate-700">ジョギング</span>
+                            <span class="text-xs text-indigo-600 font-semibold">-200 kcal</span>
+                        </button>
+                        <button onclick="addExercise(150, '筋トレ (30分)')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl py-2 text-center transition">
+                            <span class="block text-xs font-bold text-slate-700">自重筋トレ</span>
+                            <span class="text-xs text-indigo-600 font-semibold">-150 kcal</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 運動ログ -->
+                <div class="bg-slate-50 rounded-xl p-4">
+                    <span class="text-xs font-bold text-slate-500 block mb-2">本日の消費ログ</span>
+                    <ul id="exercise-log-list" class="space-y-1.5 text-xs text-slate-600 max-h-36 overflow-y-auto">
+                        <li class="text-slate-400 text-center py-2">運動データがありません</li>
+                    </ul>
+                    <div class="border-t border-slate-200 mt-2 pt-2 flex justify-between items-center text-xs font-bold text-slate-700">
+                        <span>合計消費カロリー:</span>
+                        <span id="total-burned-calories" class="text-indigo-600">0 kcal</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 体重推移グラフ & 履歴 -->
+        <section class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="line-chart" class="text-rose-500 w-5 h-5"></i>
+                    <h2 class="text-lg font-bold text-slate-800">4. ダイエット記録の履歴</h2>
+                </div>
+                <button onclick="clearAllData()" class="text-xs text-rose-500 hover:text-rose-600 font-semibold flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    データを全削除
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- グラフエリア -->
+                <div class="md:col-span-2 space-y-2">
+                    <span class="text-xs font-bold text-slate-500 block">体重推移の可視化</span>
+                    <div class="bg-slate-50 rounded-xl p-4 h-64 flex flex-col justify-end relative">
+                        <!-- 簡易グリッドライン -->
+                        <div class="absolute inset-x-4 top-4 border-b border-slate-200/50"></div>
+                        <div class="absolute inset-x-4 top-1/2 -translate-y-1/2 border-b border-slate-200/50"></div>
+                        
+                        <!-- 棒グラフ表示コンテナ -->
+                        <div id="chart-bars" class="w-full h-48 flex items-end justify-between gap-2 z-10">
+                            <div class="text-center w-full text-slate-400 text-xs py-16">
+                                体重データを登録するとここにグラフが表示されます。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 記録履歴一覧 -->
+                <div class="space-y-2">
+                    <span class="text-xs font-bold text-slate-500 block">これまでの体重履歴</span>
+                    <div class="border border-slate-100 rounded-xl max-h-64 overflow-y-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+                                    <th class="p-2.5">日付</th>
+                                    <th class="p-2.5">体重 (kg)</th>
+                                    <th class="p-2.5 text-right">差分</th>
+                                </tr>
+                            </thead>
+                            <tbody id="weight-history-table">
+                                <tr>
+                                    <td colspan="3" class="text-center p-4 text-slate-400">データがありません</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター & 通知用メッセージトースター -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <i data-lucide="check-circle" class="text-emerald-400 w-4 h-4"></i>
+        <span id="toast-message" class="text-xs font-medium">保存しました！</span>
+    </div>
+
+    <script>
+        // --- 状態管理・初期設定 ---
+        let appState = {
+            height: 160,
+            currentWeight: 65,
+            targetWeight: 58,
+            targetDays: 60,
+            activityLevel: 'low',
+            waterIntake: 0,
+            foodLog: [],
+            exerciseLog: [],
+            weightHistory: [] // { date: 'YYYY/MM/DD', weight: 65.5 }
+        };
+
+        // ページロード時の処理
+        window.onload = function() {
+            lucide.createIcons();
+            
+            // 本日の日付表示
+            const today = new Date();
+            const dateStr = `${today.getMonth() + 1}月${today.getDate()}日`;
+            document.getElementById('header-today').innerText = dateStr;
+
+            // ローカルストレージからデータを復元
+            loadFromStorage();
+            
+            // 初期計算
+            calculatePlan(false);
+            updateUI();
+        };
+
+        // メッセージトースト表示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // データの保存
+        function saveToStorage() {
+            localStorage.setItem('smart_diet_planner_data', JSON.stringify(appState));
+        }
+
+        // データのロード
+        function loadFromStorage() {
+            const saved = localStorage.getItem('smart_diet_planner_data');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                    
+                    // インプット要素の値を復元
+                    document.getElementById('input-height').value = appState.height;
+                    document.getElementById('input-weight').value = appState.currentWeight;
+                    document.getElementById('input-target').value = appState.targetWeight;
+                    document.getElementById('input-days').value = appState.targetDays;
+                    
+                    const radios = document.getElementsByName('activity-level');
+                    for (let radio of radios) {
+                        if (radio.value === appState.activityLevel) {
+                            radio.checked = true;
+                        }
+                    }
+                } catch (e) {
+                    console.error("データの読み込みに失敗しました", e);
+                }
+            }
+        }
+
+        // 全データの消去
+        function clearAllData() {
+            if (confirm("すべての設定と日々の記録を完全に削除しますか？")) {
+                localStorage.removeItem('smart_diet_planner_data');
+                appState = {
+                    height: 160,
+                    currentWeight: 65,
+                    targetWeight: 58,
+                    targetDays: 60,
+                    activityLevel: 'low',
+                    waterIntake: 0,
+                    foodLog: [],
+                    exerciseLog: [],
+                    weightHistory: []
+                };
+                
+                // インプットリセット
+                document.getElementById('input-height').value = 160;
+                document.getElementById('input-weight').value = 65;
+                document.getElementById('input-target').value = 58;
+                document.getElementById('input-days').value = 60;
+                document.getElementById('input-today-weight').value = '';
+                
+                calculatePlan();
+                updateUI();
+                showToast("すべてのデータを初期化しました");
+            }
+        }
+
+        // --- ダイエット計算ロジック ---
+        function calculatePlan(shouldSave = true) {
+            // 入力値の取得
+            const height = parseFloat(document.getElementById('input-height').value) || 160;
+            const currentW = parseFloat(document.getElementById('input-weight').value) || 65;
+            const targetW = parseFloat(document.getElementById('input-target').value) || 58;
+            const days = parseInt(document.getElementById('input-days').value) || 60;
+            
+            const radios = document.getElementsByName('activity-level');
+            let activity = 'low';
+            for (let radio of radios) {
+                if (radio.checked) activity = radio.value;
+            }
+
+            // 状態の更新
+            appState.height = height;
+            appState.currentWeight = currentW;
+            appState.targetWeight = targetW;
+            appState.targetDays = days;
+            appState.activityLevel = activity;
+
+            // 1. ハリス・ベネディクト方程式による基礎代謝量 (BMR) の計算 (簡易版女性・男性中間値)
+            // 10 * 体重 + 6.25 * 身長 - 5 * 年齢(30で仮定) - 5
+            const age = 30;
+            const bmr = Math.round(10 * currentW + 6.25 * height - 5 * age - 5);
+
+            // 2. 活動レベルに応じた消費カロリー (TDEE)
+            let multiplier = 1.2;
+            if (activity === 'medium') multiplier = 1.55;
+            if (activity === 'high') multiplier = 1.725;
+            const tdee = Math.round(bmr * multiplier);
+
+            // 3. 減量目標のカロリー差分計算
+            // 脂肪1kg落とすのに必要なカロリーは約 7200 kcal
+            const totalWeightToLose = currentW - targetW;
+            const totalCaloriesDeficitNeeded = totalWeightToLose * 7200;
+            const dailyDeficitNeeded = Math.round(totalCaloriesDeficitNeeded / days);
+
+            // 4. 1日あたりの目標摂取カロリー
+            const targetCalories = Math.max(1200, Math.round(tdee - dailyDeficitNeeded)); // 最低1200kcalはキープ
+
+            // 診断
+            let badgeClass = '';
+            let badgeText = '';
+            let adviceText = '';
+            
+            const monthlyPace = (totalWeightToLose / (days / 30)); // 1ヶ月あたりの減量ペース
+
+            if (totalWeightToLose < 0) {
+                badgeClass = 'bg-blue-100 text-blue-700';
+                badgeText = '健康的な増量';
+                adviceText = '現在の体重より高い目標です。健康的な筋肉量増加や増量のための食事目安を計算しています。';
+            } else if (monthlyPace > currentW * 0.05) {
+                // 1ヶ月に体重の5%以上のペースは急激すぎる
+                badgeClass = 'bg-amber-100 text-amber-700';
+                badgeText = '注意：ハイペース';
+                adviceText = `1ヶ月に ${monthlyPace.toFixed(1)}kg（現在の体重の5%以上）減らす計画です。少しペースが急すぎます。期間をのばすか、目標体重をもう少し緩やかにすることをおすすめします。`;
+            } else {
+                badgeClass = 'bg-emerald-100 text-emerald-700';
+                badgeText = '健康的なペース';
+                adviceText = `1ヶ月に約 ${monthlyPace.toFixed(1)}kg 減らす非常に現実的で健康的なペースです！リバウンドしにくく、継続しやすい理想的な計画です。`;
+            }
+
+            // UI反映
+            document.getElementById('target-calories').innerText = targetCalories.toLocaleString();
+            document.getElementById('val-bmr').innerText = bmr.toLocaleString() + ' kcal';
+            document.getElementById('val-tdee').innerText = tdee.toLocaleString() + ' kcal';
+            document.getElementById('target-pace').innerText = totalWeightToLose.toFixed(1);
+            document.getElementById('target-daily-diff').innerText = `1日に約 -${dailyDeficitNeeded.toLocaleString()} kcalセーブが必要です`;
+            
+            // BMI
+            const currentBMI = (currentW / ((height/100) * (height/100))).toFixed(1);
+            const targetBMI = (targetW / ((height/100) * (height/100))).toFixed(1);
+            document.getElementById('val-current-bmi').innerText = currentBMI;
+            document.getElementById('val-target-bmi').innerText = targetBMI;
+
+            const badge = document.getElementById('plan-badge');
+            badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}`;
+            badge.innerText = badgeText;
+            document.getElementById('plan-advice').innerText = adviceText;
+
+            if (shouldSave) {
+                saveToStorage();
+                showToast("プランを再計算して更新しました！");
+            }
+        }
+
+        // --- ログ登録アクション ---
+
+        // 水分追加
+        function addWater(amount) {
+            appState.waterIntake = Math.min(4000, appState.waterIntake + amount);
+            saveToStorage();
+            updateWaterUI();
+        }
+
+        // 水分リセット
+        function resetWater() {
+            appState.waterIntake = 0;
+            saveToStorage();
+            updateWaterUI();
+        }
+
+        // 水分UI更新
+        function updateWaterUI() {
+            const progressPercent = Math.min(100, (appState.waterIntake / 2000) * 100);
+            document.getElementById('water-progress').style.width = `${progressPercent}%`;
+            document.getElementById('water-display').innerText = `${appState.waterIntake} / 2000 ml`;
+        }
+
+        // 簡易カロリー追加
+        function addCalories(amount, label) {
+            const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            appState.foodLog.push({
+                time: timeStr,
+                name: label,
+                calories: amount
+            });
+            saveToStorage();
+            updateFoodUI();
+            showToast(`${amount} kcalを追加しました！`);
+        }
+
+        // 手動食事追加
+        function addCustomFood() {
+            const nameInput = document.getElementById('custom-food-name');
+            const calInput = document.getElementById('custom-food-cal');
+            
+            const name = nameInput.value.trim() || '食事';
+            const calories = parseInt(calInput.value) || 0;
+
+            if (calories <= 0) {
+                alert("カロリー数には1以上の数値を入力してください。");
+                return;
+            }
+
+            const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            appState.foodLog.push({
+                time: timeStr,
+                name: name,
+                calories: calories
+            });
+
+            // クリア
+            nameInput.value = '';
+            calInput.value = '';
+
+            saveToStorage();
+            updateFoodUI();
+            showToast(`${name} (${calories} kcal) を記録しました`);
+        }
+
+        // 食事UI更新
+        function updateFoodUI() {
+            const list = document.getElementById('food-log-list');
+            const totalSpan = document.getElementById('total-consumed-calories');
+            
+            if (appState.foodLog.length === 0) {
+                list.innerHTML = `<li class="text-slate-400 text-center py-2">食事データがありません</li>`;
+                totalSpan.innerText = '0 kcal';
+                return;
+            }
+
+            let total = 0;
+            list.innerHTML = appState.foodLog.map((item, idx) => {
+                total += item.calories;
+                return `
+                    <li class="flex justify-between items-center bg-white p-2 rounded border border-slate-150">
+                        <span class="text-slate-400 font-mono text-[10px]">${item.time}</span>
+                        <span class="font-medium text-slate-700 flex-1 ml-2 text-left">${item.name}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-800">${item.calories} kcal</span>
+                            <button onclick="removeFood(${idx})" class="text-slate-300 hover:text-rose-500 transition">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+            
+            totalSpan.innerText = `${total.toLocaleString()} kcal`;
+            lucide.createIcons();
+        }
+
+        function removeFood(index) {
+            appState.foodLog.splice(index, 1);
+            saveToStorage();
+            updateFoodUI();
+        }
+
+        // 運動追加
+        function addExercise(amount, label) {
+            const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            appState.exerciseLog.push({
+                time: timeStr,
+                name: label,
+                calories: amount
+            });
+            saveToStorage();
+            updateExerciseUI();
+            showToast(`運動消費 -${amount} kcalを記録しました！`);
+        }
+
+        function removeExercise(index) {
+            appState.exerciseLog.splice(index, 1);
+            saveToStorage();
+            updateExerciseUI();
+        }
+
+        // 運動UI更新
+        function updateExerciseUI() {
+            const list = document.getElementById('exercise-log-list');
+            const totalSpan = document.getElementById('total-burned-calories');
+
+            if (appState.exerciseLog.length === 0) {
+                list.innerHTML = `<li class="text-slate-400 text-center py-2">運動データがありません</li>`;
+                totalSpan.innerText = '0 kcal';
+                return;
+            }
+
+            let total = 0;
+            list.innerHTML = appState.exerciseLog.map((item, idx) => {
+                total += item.calories;
+                return `
+                    <li class="flex justify-between items-center bg-white p-2 rounded border border-slate-150">
+                        <span class="text-slate-400 font-mono text-[10px]">${item.time}</span>
+                        <span class="font-medium text-slate-700 flex-1 ml-2 text-left">${item.name}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-indigo-600">-${item.calories} kcal</span>
+                            <button onclick="removeExercise(${idx})" class="text-slate-300 hover:text-rose-500 transition">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+            
+            totalSpan.innerText = `-${total.toLocaleString()} kcal`;
+            lucide.createIcons();
+        }
+
+        // 体重のログ登録
+        function logWeight() {
+            const weightInput = document.getElementById('input-today-weight');
+            const weight = parseFloat(weightInput.value);
+
+            if (!weight || weight <= 0) {
+                alert("正しい体重の数値を入力してください。");
+                return;
+            }
+
+            const today = new Date();
+            const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
+
+            // すでに今日記録されていたら更新、なければ新規追加
+            const existingIdx = appState.weightHistory.findIndex(h => h.date === dateStr);
+            if (existingIdx !== -1) {
+                appState.weightHistory[existingIdx].weight = weight;
+            } else {
+                appState.weightHistory.push({
+                    date: dateStr,
+                    weight: weight
+                });
+            }
+
+            // 直近7個までに制限
+            if (appState.weightHistory.length > 7) {
+                appState.weightHistory.shift();
+            }
+
+            // 現在体重設定も更新する
+            document.getElementById('input-weight').value = weight;
+            appState.currentWeight = weight;
+            calculatePlan(false);
+
+            saveToStorage();
+            updateHistoryUI();
+            showToast(`体重 ${weight}kg を保存しました！`);
+            weightInput.value = '';
+        }
+
+        // 体重履歴＆簡易グラフのUI更新
+        function updateHistoryUI() {
+            const tableBody = document.getElementById('weight-history-table');
+            const chartBars = document.getElementById('chart-bars');
+
+            if (appState.weightHistory.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="3" class="text-center p-4 text-slate-400">データがありません</td></tr>`;
+                chartBars.innerHTML = `<div class="text-center w-full text-slate-400 text-xs py-16">体重データを登録するとここにグラフが表示されます。</div>`;
+                return;
+            }
+
+            // テーブル履歴の更新
+            let tableHTML = '';
+            for (let i = appState.weightHistory.length - 1; i >= 0; i--) {
+                const item = appState.weightHistory[i];
+                let diffText = '-';
+                let diffClass = 'text-slate-400';
+
+                if (i > 0) {
+                    const prev = appState.weightHistory[i - 1];
+                    const diff = item.weight - prev.weight;
+                    if (diff > 0) {
+                        diffText = `+${diff.toFixed(1)}`;
+                        diffClass = 'text-rose-500 font-bold';
+                    } else if (diff < 0) {
+                        diffText = `${diff.toFixed(1)}`;
+                        diffClass = 'text-emerald-500 font-bold';
+                    } else {
+                        diffText = '±0';
+                        diffClass = 'text-slate-400';
+                    }
+                }
+
+                tableHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/50">
+                        <td class="p-2.5 text-slate-600 font-medium">${item.date}</td>
+                        <td class="p-2.5 font-bold text-slate-800">${item.weight.toFixed(1)} kg</td>
+                        <td class="p-2.5 text-right ${diffClass}">${diffText}</td>
+                    </tr>
+                `;
+            }
+            tableBody.innerHTML = tableHTML;
+
+            // 簡易棒グラフの更新
+            const weights = appState.weightHistory.map(h => h.weight);
+            const minWeight = Math.min(...weights) - 0.5;
+            const maxWeight = Math.max(...weights) + 0.5;
+            const range = maxWeight - minWeight || 1;
+
+            let graphHTML = '';
+            appState.weightHistory.forEach(item => {
+                // 高さをパーセンテージで計算 (最小30%〜最大100%の範囲に収める)
+                const heightPercent = 30 + ((item.weight - minWeight) / range) * 70;
+                graphHTML += `
+                    <div class="flex-1 flex flex-col items-center gap-1 group relative">
+                        <!-- ツールチップ -->
+                        <div class="absolute -top-10 scale-0 group-hover:scale-100 bg-slate-900 text-white text-[10px] py-1 px-2 rounded shadow transition-all duration-200 z-20 whitespace-nowrap">
+                            ${item.weight} kg
+                        </div>
+                        <div class="w-full bg-rose-400 hover:bg-rose-500 rounded-t-lg transition-all duration-500" style="height: ${heightPercent}%"></div>
+                        <span class="text-[10px] text-slate-500 font-medium mt-1">${item.date}</span>
+                    </div>
+                `;
+            });
+            chartBars.innerHTML = graphHTML;
+        }
+
+        // 全体UI更新
+        function updateUI() {
+            updateWaterUI();
+            updateFoodUI();
+            updateExerciseUI();
+            updateHistoryUI();
+        }
+
+    </script>
+</body>
+</html>
